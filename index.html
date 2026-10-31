@@ -526,7 +526,9 @@ async function setProg(contaId, handle, estado) {
 }
 
 // ---------- dados derivados ----------
-function contasDoCel(celId) { return CONTAS.filter(c => c.celular === celId).sort((a, b) => a.ordem - b.ordem); }
+// Conta oculta (ban antigo) some do painel e do relatório, mas continua em CONTAS:
+// o progresso dela segue tirando os perfis já concluídos das listas das outras.
+function contasDoCel(celId) { return CONTAS.filter(c => c.celular === celId && !c.oculta).sort((a, b) => a.ordem - b.ordem); }
 function celDe(conta) { return CELULARES.find(x => x.id === conta.celular); }
 function celsDe(email) { return CELULARES.filter(c => c.operador_email === email).sort((a, b) => a.ordem - b.ordem); }
 const _grupos = {};
