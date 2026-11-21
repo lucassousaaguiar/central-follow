@@ -179,6 +179,7 @@
     transition: transform 0.15s; display: inline-block;
   }
   .fac-head.fechado .caret { transform: rotate(-90deg); }
+  .fac-head.fixo { color: var(--teal-ink); cursor: default; }
   .op-head {
     display: flex; align-items: baseline; gap: 10px;
     cursor: pointer; user-select: none;
@@ -1018,9 +1019,17 @@ function desenhaLista(contaId) {
   const el = document.getElementById('lista');
   if (!itens.length) { el.innerHTML = '<p class="note" style="padding:10px 0;">Nenhum perfil nesse filtro.</p>'; return; }
 
+  // "seguindo agora" fica fixo no topo da lista, fora do grupo da faculdade
+  // (no grupo ele cairia no fim, depois da fatia normal da conta)
+  const fixos = itens.filter(x => est(x.h) === 'seguindo');
   let html = '';
+  if (fixos.length) {
+    html += '<div class="fac-head fixo">Seguindo agora<small>' + fixos.length + (fixos.length > 1 ? ' perfis' : ' perfil') + ' em andamento</small></div>';
+    for (const x of fixos) html += linhaPerfil(x, true);
+  }
   let facAtualNome = null;
   for (const x of itens) {
+    if (est(x.h) === 'seguindo') continue;
     const fac = x.f || 'Sem faculdade';
     if (fac !== facAtualNome) {
       if (facAtualNome !== null) html += '</div>';
@@ -1035,6 +1044,12 @@ function desenhaLista(contaId) {
         '<small>' + feitosGrupo + '/' + (doGrupo.length - descGrupo) + ' conclu&iacute;dos' + (descGrupo ? ' &middot; ' + descGrupo + ' desc.' : '') + '</small></div>';
       html += '<div class="grp" data-gc="' + esc(fac) + '"' + (aberto ? '' : ' hidden') + '>';
     }
+    html += linhaPerfil(x, false);
+  }
+  if (facAtualNome !== null) html += '</div>';
+  el.innerHTML = html;
+
+  function linhaPerfil(x, comFaculdade) {
     const e = est(x.h);
     const done = e === 'concluido';
     const disc = e === 'descartado';
@@ -1051,18 +1066,16 @@ function desenhaLista(contaId) {
     const chk = (isAt || done)
       ? '<input type="checkbox" data-h="' + esc(x.h) + '"' + (done ? ' checked' : '') + ' title="Marcar concluído">'
       : '<span class="chk-vazio"></span>';
-    html += '<div class="perfil' + (done ? ' done' : '') + (disc ? ' desc' : '') + (isAt ? ' atual' : '') + '" data-ph="' + esc(x.h) + '">' +
+    return '<div class="perfil' + (done ? ' done' : '') + (disc ? ' desc' : '') + (isAt ? ' atual' : '') + '" data-ph="' + esc(x.h) + '">' +
       chk +
       '<span class="info"><a href="https://www.instagram.com/' + esc(x.h.slice(1)) + '/" target="_blank" rel="noopener">' + esc(x.h) + '</a>' +
       (isAt ? '<span class="pill">seguindo agora</span>' : '') +
       (disc ? '<span class="pill off">descartado</span>' : '') +
-      '<div class="meta">' + esc(x.t) + ' &middot; ' + seg + alerta + '</div></span>' +
+      '<div class="meta">' + esc(x.t) + (comFaculdade ? ' &middot; ' + esc(x.f || 'Sem faculdade') : '') + ' &middot; ' + seg + alerta + '</div></span>' +
       acts + '</div>';
   }
-  if (facAtualNome !== null) html += '</div>';
-  el.innerHTML = html;
 
-  el.querySelectorAll('.fac-head').forEach(hd => hd.addEventListener('click', () => {
+  el.querySelectorAll('.fac-head[data-g]').forEach(hd => hd.addEventListener('click', () => {
     toggleGrp(contaId, hd.dataset.g);
     const grp = el.querySelector('.grp[data-gc="' + CSS.escape(hd.dataset.g) + '"]');
     if (grp) grp.hidden = !grp.hidden;
