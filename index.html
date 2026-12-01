@@ -733,12 +733,24 @@ function resumoConta(contaId) {
 }
 
 // ---------- carga e tempo real ----------
+// O Supabase devolve no máximo 1.000 linhas por consulta: o progresso é lido em páginas, até o total da tabela.
+async function leProgresso() {
+  const PAGINA = 1000;
+  const linhas = [];
+  for (;;) {
+    const { data, error, count } = await cli.from('progresso').select('*', { count: 'exact' })
+      .order('conta').order('handle').range(linhas.length, linhas.length + PAGINA - 1);
+    if (error) return { data: null, error };
+    linhas.push(...data);
+    if (!data.length || linhas.length >= (count ?? Infinity)) return { data: linhas, error: null };
+  }
+}
 async function carregaTudo() {
   const [ops, cels, cts, prg] = await Promise.all([
     cli.from('perfis_op').select('*'),
     cli.from('celulares').select('*').order('ordem'),
     cli.from('contas').select('*').order('ordem'),
-    cli.from('progresso').select('*'),
+    leProgresso(),
   ]);
   if (ops.error || cels.error || cts.error || prg.error) return false;
   OPERADORES = ops.data;
